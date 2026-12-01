@@ -1,0 +1,840 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101711">
+<meta name="description" content="Turn your study PDFs into clear, downloadable mind maps. Private, free, and processed right in your browser.">
+<meta name="color-scheme" content="light dark">
+<title>ElDeebMindMaps</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: a control rail on the left (upload, options, list of maps) and the map stage on the right; stacks on phones. */
+:root {
+  --bg: #f4f3ec;
+  --surface: #fffef9;
+  --ink: #19251b;
+  --muted: #687469;
+  --line: #e1e2d7;
+  --accent: #476b43;
+  --accent-ink: #FFFFFF;
+  --accent-soft: #E0F0F1;
+  --danger: #B3261E;
+  --b0: #0B6E76;
+  --b1: #4650C4;
+  --b2: #9A5A0B;
+  --b3: #BE3A58;
+  --b4: #3A8340;
+  --b5: #8447B8;
+  --bink: #FFFFFF;
+  --font-display: 'Space Grotesk', system-ui, sans-serif;
+  --font-body: 'Inter', system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0C151A; --surface: #131F25; --ink: #E7EFF2; --muted: #9AAEB6; --line: #263840;
+    --accent: #4FC4CC; --accent-ink: #072A2D; --accent-soft: #12323A; --danger: #FF8A80;
+    --b0: #4FC4CC; --b1: #8F98F0; --b2: #E0A24A; --b3: #F08AA0; --b4: #7CC881; --b5: #C195EE; --bink: #0C151A;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0C151A; --surface: #131F25; --ink: #E7EFF2; --muted: #9AAEB6; --line: #263840;
+  --accent: #4FC4CC; --accent-ink: #072A2D; --accent-soft: #12323A; --danger: #FF8A80;
+  --b0: #4FC4CC; --b1: #8F98F0; --b2: #E0A24A; --b3: #F08AA0; --b4: #7CC881; --b5: #C195EE; --bink: #0C151A;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+body {
+  background: radial-gradient(ellipse at 82% 2%, #e5ecd9 0, transparent 34%), var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.5;
+  padding-block: 20px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 1440px; margin: 0 auto; display: flex; flex-direction: column; gap: 26px; }
+header.top { display: flex; flex-direction: column; gap: 13px; padding: 22px 0 8px; animation: rise .65s both; }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+.brand { display: flex; align-items: center; gap: 10px; font-family: var(--font-display); font-weight: 700; font-size: 1.25rem; letter-spacing: -0.01em; }
+.brand svg { width: 30px; height: 30px; }
+h1 { font-family: var(--font-display); font-weight: 600; font-size: clamp(1.6rem, 4.2vw, 2.5rem); line-height: 1.12; letter-spacing: -0.02em; margin: 0; text-wrap: balance; max-width: 22ch; }
+.lede { margin: 0; color: var(--muted); max-width: 62ch; }
+.grid { display: grid; gap: 22px; grid-template-columns: minmax(0, 1fr); align-items: start; animation: rise .8s .08s both; }
+@media (min-width: 980px) { .grid { grid-template-columns: minmax(0, 360px) minmax(0, 1fr); } }
+.rail, .stagebox { background: color-mix(in srgb, var(--surface) 94%, transparent); border: 1px solid var(--line); border-radius: 20px; min-width: 0; box-shadow: 0 14px 45px #2935220b; }
+.rail { display: flex; flex-direction: column; }
+.sec { padding: 18px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.sec + .sec { border-top: 1px solid var(--line); }
+.sec h2 { margin: 0; font-family: var(--font-display); font-size: 0.78rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.drop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; padding: 30px 16px; border: 1.5px dashed #b8c4ae; border-radius: 16px; cursor: pointer; background: color-mix(in srgb, var(--bg) 72%, var(--surface)); transition: border-color .2s, background .2s, transform .2s, box-shadow .2s; }
+.drop:hover, .drop.over, .drop:focus-within { border-color: var(--accent); background: var(--accent-soft); transform: translateY(-2px); box-shadow: 0 8px 24px #476b4318; }
+.drop input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.drop strong { font-family: var(--font-display); font-size: 1.05rem; }
+.drop span { color: var(--muted); font-size: 0.88rem; }
+.drop svg { width: 28px; height: 28px; color: var(--accent); }
+.fileinfo { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; }
+.fileinfo .nm { font-weight: 600; overflow-wrap: anywhere; }
+.fileinfo .mt { color: var(--muted); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.bar { height: 6px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.bar > i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+.btn { font: inherit; font-weight: 600; font-size: 0.9rem; border-radius: 10px; padding: 9px 14px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; transition: transform .18s, box-shadow .18s, background .18s; }
+.btn:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 5px 14px #19251b12; }
+.btn:hover:not(:disabled) { border-color: var(--accent); }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn.primary:hover:not(:disabled) { filter: brightness(1.06); }
+.btn.small { padding: 6px 10px; font-size: 0.82rem; border-radius: 8px; }
+.btn:focus-visible, .row:focus-visible, .drop:focus-within, .tog:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.opts { display: flex; flex-direction: column; gap: 8px; border: 0; padding: 0; margin: 0; min-width: 0; }
+.opt { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+.opt:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.opt input { margin-top: 3px; accent-color: var(--accent); }
+.opt b { display: block; font-size: 0.92rem; }
+.opt small { color: var(--muted); font-variant-numeric: tabular-nums; }
+.range { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; color: var(--muted); font-size: 0.88rem; }
+.range input { width: 84px; font: inherit; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); font-variant-numeric: tabular-nums; }
+.note { color: var(--muted); font-size: 0.84rem; margin: 0; }
+.msg { margin: 0; padding: 10px 12px; border-radius: 10px; font-size: 0.88rem; background: var(--accent-soft); border: 1px solid var(--line); }
+.msg.err { color: var(--danger); border-color: var(--danger); background: transparent; }
+.listhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.count { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 0.84rem; }
+ul.list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 340px; overflow-y: auto; }
+.row { display: flex; align-items: center; gap: 10px; width: 100%; text-align: start; font: inherit; padding: 9px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; min-width: 0; }
+.row[aria-current="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.row .ix { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 0.8rem; min-width: 22px; }
+.row .tt { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 0.9rem; }
+.row .st { font-size: 0.78rem; color: var(--muted); white-space: nowrap; }
+.row.wait, .row.work, .row.fail { cursor: default; }
+.row.fail .st { color: var(--danger); }
+.dot { width: 8px; height: 8px; border-radius: 99px; background: var(--line); flex: none; }
+.row.work .dot { background: var(--accent); animation: pulse 1s infinite alternate; }
+.row.done .dot { background: var(--b4); }
+.row.fail .dot { background: var(--danger); }
+@keyframes pulse { from { opacity: .3; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .row.work .dot { animation: none; } * { transition: none !important; } }
+.stagebox { display: flex; flex-direction: column; }
+.sthead { padding: 16px 18px 12px; display: flex; flex-direction: column; gap: 12px; border-bottom: 1px solid var(--line); }
+.sttitle { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.sttitle h2 { margin: 0; font-family: var(--font-display); font-size: 1.25rem; font-weight: 600; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.badge { font-size: 0.74rem; font-weight: 600; padding: 3px 8px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); border: 1px solid var(--line); }
+.tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.tools .sp { flex: 1; }
+.stage { position: relative; overflow: auto; height: min(72vh, 760px); min-height: 360px; background: var(--surface); border-radius: 0 0 14px 14px; cursor: grab; touch-action: pan-x pan-y; }
+.stage.grabbing { cursor: grabbing; }
+.stage svg { display: block; }
+.stage .tog { cursor: pointer; }
+.hint { padding: 10px 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.82rem; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M9 16h6M15 16c4 0 3-8 8-8M15 16c4 0 3 8 8 8" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/><rect x="2" y="11" width="9" height="10" rx="3" fill="var(--ink)"/><rect x="21" y="4" width="9" height="8" rx="3" fill="var(--b1)"/><rect x="21" y="20" width="9" height="8" rx="3" fill="var(--b3)"/></svg>
+      <span>ElDeebMindMaps</span>
+    </div>
+    <div style="display:inline-flex;align-items:center;gap:8px;width:max-content;border:1px solid var(--line);border-radius:99px;padding:6px 11px;color:var(--muted);font-size:.8rem;background:var(--surface)"><span style="width:8px;height:8px;border-radius:50%;background:#7ca968;box-shadow:0 0 0 4px #7ca96822"></span>Private · Free · No sign-up</div>
+    <h1 style="font-size:clamp(2.2rem,6vw,4.3rem);max-width:15ch;letter-spacing:-.055em">Study smarter.<br><span style="color:var(--accent)">See the whole picture.</span></h1>
+    <p class="lede">Turn your syllabus PDF into colorful, clear mind maps you can explore and download. ElDeebMindMaps runs in your browser—your study files stay on your device, with no AI credits or account required.</p>
+  </header>
+
+  <div class="grid">
+    <aside class="rail" aria-label="Controls">
+      <section class="sec" id="secUpload">
+        <h2>1. Your PDF</h2>
+        <label class="drop" id="drop" for="file">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg>
+          <strong>Drop a PDF here</strong>
+          <span>or choose a file from your device</span>
+          <span style="font-size:.75rem">English and Arabic · Selectable-text PDFs</span>
+          <input id="file" type="file" accept=".pdf,application/pdf">
+        </label>
+        <div id="reading" hidden>
+          <div class="fileinfo"><div><div class="nm" id="rdName"></div><div class="mt" id="rdText">Reading pages</div></div></div>
+          <div class="bar" style="margin-top:10px"><i id="rdBar"></i></div>
+        </div>
+        <div id="loaded" hidden>
+          <div class="fileinfo">
+            <div><div class="nm" id="fiName"></div><div class="mt" id="fiMeta"></div></div>
+            <label class="btn small" for="file2" style="cursor:pointer">Change<input id="file2" type="file" accept=".pdf,application/pdf" style="position:absolute;width:1px;height:1px;opacity:0"></label>
+          </div>
+        </div>
+        <p class="msg err" id="upErr" role="alert" hidden></p>
+      </section>
+
+      <section class="sec" id="secOpts" hidden>
+        <h2>2. Options</h2>
+                <fieldset class="opts">
+          <label class="opt"><input type="radio" name="detail" value="big"><span><b>Big picture</b><small id="est-big"></small></span></label>
+          <label class="opt"><input type="radio" name="detail" value="bal" checked><span><b>Balanced</b><small id="est-bal"></small></span></label>
+          <label class="opt"><input type="radio" name="detail" value="det"><span><b>Detailed</b><small id="est-det"></small></span></label>
+        </fieldset>
+        <div class="range">
+          <span>Pages</span>
+          <input id="pFrom" type="number" min="1" value="1" inputmode="numeric" aria-label="First page">
+          <span>to</span>
+          <input id="pTo" type="number" min="1" value="1" inputmode="numeric" aria-label="Last page">
+        </div>
+        <p class="note">Instant maps work best on PDFs with clear headings. Pick a page range to study one part of a long book.</p>
+        <button class="btn primary" id="start" type="button">Make mind maps</button>
+      </section>
+
+      <section class="sec" id="secMaps" hidden>
+        <div class="listhead">
+          <h2>3. Your maps</h2>
+          <span class="count" id="count"></span>
+        </div>
+        <div class="bar" id="progBar" hidden><i id="prog"></i></div>
+        <div class="tools" id="runTools" hidden>
+          <button class="btn small" id="stop" type="button">Stop</button>
+          <button class="btn small" id="resume" type="button" hidden>Resume</button>
+        </div>
+        <p class="msg" id="runMsg" role="status" aria-live="polite" hidden></p>
+        <ul class="list" id="list"></ul>
+      </section>
+
+      <p class="msg err" id="banner" role="alert" hidden style="margin:18px"></p>
+    </aside>
+
+    <main class="stagebox">
+      <div class="sthead">
+        <div class="sttitle"><h2 id="stTitle">Photosynthesis</h2><span class="badge" id="stBadge">Example</span></div>
+        <div class="tools">
+          <button class="btn small" id="zOut" type="button" aria-label="Zoom out">−</button>
+          <button class="btn small" id="zIn" type="button" aria-label="Zoom in">+</button>
+          <button class="btn small" id="zFit" type="button">Fit</button>
+          <button class="btn small" id="fold" type="button">Fold all</button>
+          <span class="sp"></span>
+          <button class="btn small primary" id="dlPdf" type="button">Download PDF</button>
+          <button class="btn small" id="dlPng" type="button">PNG</button>
+          <button class="btn small" id="dlAll" type="button" hidden>All maps (PDF)</button>
+        </div>
+        <p class="msg" id="dlMsg" role="status" aria-live="polite" hidden></p>
+      </div>
+      <div class="stage" id="stage" tabindex="0" aria-label="Mind map"></div>
+      <div class="hint">Click a branch to fold or unfold it. Drag the map to move around. Your PDF is read in your browser and is never uploaded. Maps are generated from the document’s headings and key points, without AI.</div>
+      <section class="sec" style="border-top:1px solid var(--line)" aria-labelledby="tutorTitle">
+        <h2 id="tutorTitle">Study helper</h2>
+        <p class="note">Paste or type a sentence from your notes and get a simpler breakdown. This runs on your device and does not send your text anywhere.</p>
+        <textarea id="explainInput" rows="3" maxlength="1200" placeholder="Paste a part you want help understanding…" aria-label="Text to explain" style="font:inherit;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);resize:vertical"></textarea>
+        <button class="btn primary" id="explainBtn" type="button">Explain simply</button>
+        <div id="explainResult" class="msg" role="status" aria-live="polite" hidden></div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var FONT = "system-ui,'Segoe UI',Roboto,'Helvetica Neue',Arial,'Noto Sans Arabic',sans-serif";
+
+  /* ---------- palettes ---------- */
+  var PS = { bg: 'var(--surface)', root: 'var(--ink)', rootInk: 'var(--bg)', surface: 'var(--surface)', ink: 'var(--ink)', muted: 'var(--muted)',
+    b: ['var(--b0)', 'var(--b1)', 'var(--b2)', 'var(--b3)', 'var(--b4)', 'var(--b5)'], bInk: 'var(--bink)' };
+  var PL = { bg: '#FFFFFF', root: '#0F2027', rootInk: '#FFFFFF', surface: '#FFFFFF', ink: '#0F2027', muted: '#53666E',
+    b: ['#0B6E76', '#4650C4', '#9A5A0B', '#BE3A58', '#3A8340', '#8447B8'], bInk: '#FFFFFF' };
+
+  /* ---------- text measuring and layout ---------- */
+  var mctx = document.createElement('canvas').getContext('2d');
+  function tw(s, size, weight) { mctx.font = weight + ' ' + size + 'px ' + FONT; return mctx.measureText(s).width; }
+  function wrapText(text, maxW, size, weight) {
+    var words = String(text).split(/\s+/).filter(Boolean), lines = [], cur = '';
+    function push() { if (cur) { lines.push(cur); cur = ''; } }
+    words.forEach(function (w) {
+      while (tw(w, size, weight) > maxW && w.length > 1) {
+        var i = w.length;
+        while (i > 1 && tw(w.slice(0, i), size, weight) > maxW) i--;
+        push(); lines.push(w.slice(0, i)); w = w.slice(i);
+      }
+      if (!w) return;
+      var t = cur ? cur + ' ' + w : w;
+      if (tw(t, size, weight) <= maxW) cur = t; else { push(); cur = w; }
+    });
+    push();
+    if (!lines.length) lines.push('');
+    var mw = 0; lines.forEach(function (l) { mw = Math.max(mw, tw(l, size, weight)); });
+    return { lines: lines, mw: mw };
+  }
+  var LV = [
+    { s: 19, w: 700, max: 240, px: 16, py: 11 },
+    { s: 15, w: 600, max: 210, px: 14, py: 9 },
+    { s: 13.5, w: 500, max: 230, px: 12, py: 7 },
+    { s: 13, w: 400, max: 250, px: 12, py: 7 }
+  ];
+  function layout(root, collapsed) {
+    function prep(n, d, path, br) {
+      var L = LV[Math.min(d, 3)], wr = wrapText(n.t, L.max, L.s, L.w);
+      n.id = path; n.d = d; n.br = br; n.L = L; n.lines = wr.lines;
+      n.w = Math.ceil(wr.mw) + L.px * 2;
+      n.h = wr.lines.length * Math.round(L.s * 1.3) + L.py * 2;
+      n.kids = (n.c || []).map(function (k, i) { return prep(k, d + 1, path + '.' + i, d === 0 ? i : br); });
+      n.shown = (n.kids.length && !collapsed.has(path)) ? n.kids : [];
+      return n;
+    }
+    prep(root, 0, '0', 0);
+    var colW = [];
+    (function cw(n) { colW[n.d] = Math.max(colW[n.d] || 0, n.w); n.shown.forEach(cw); })(root);
+    var GAP = 60, PAD = 28, x = PAD, colX = [];
+    for (var i = 0; i < colW.length; i++) { colX[i] = x; x += colW[i] + GAP; }
+    var totalW = x - GAP + PAD, cur = PAD;
+    (function place(n) {
+      n.x = colX[n.d];
+      if (!n.shown.length) { n.y = cur + n.h / 2; cur += n.h + 12; }
+      else {
+        n.shown.forEach(function (k, i) { if (n.d === 0 && i > 0) cur += 14; place(k); });
+        n.y = (n.shown[0].y + n.shown[n.shown.length - 1].y) / 2;
+      }
+    })(root);
+    return { root: root, w: Math.ceil(totalW), h: Math.ceil(cur - 12 + PAD) };
+  }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function nodeSVG(n, P, top, o) {
+    var x = n.x, y = n.y + top - n.h / 2, col = P.b[n.br % 6], fill, stroke = 'none', txt, sw = 0;
+    if (n.d === 0) { fill = P.root; txt = P.rootInk; }
+    else if (n.d === 1) { fill = col; txt = P.bInk; }
+    else { fill = P.surface; stroke = col; txt = P.ink; sw = 1.5; }
+    var r = n.d === 0 ? 14 : n.d === 1 ? 10 : 8;
+    var inter = o.interactive && n.d >= 1 && n.kids.length;
+    var s = '<g' + (inter ? ' class="tog" data-id="' + n.id + '" tabindex="0" role="button" aria-expanded="' + (n.shown.length ? 'true' : 'false') + '" aria-label="' + esc(n.t) + '"' : '') + '>';
+    s += '<rect x="' + x + '" y="' + y + '" width="' + n.w + '" height="' + n.h + '" rx="' + r + '" style="fill:' + fill + ';stroke:' + stroke + '" stroke-width="' + sw + '"/>';
+    var rtl = /[֐-ࣿ]/.test(n.t), lh = Math.round(n.L.s * 1.3);
+    n.lines.forEach(function (ln, i) {
+      s += '<text x="' + (x + n.w / 2) + '" y="' + (y + n.L.py + lh * (i + 0.5)) + '" text-anchor="middle" dominant-baseline="central" font-size="' + n.L.s + '" font-weight="' + n.L.w + '"' + (rtl ? ' direction="rtl"' : '') + ' style="fill:' + txt + '">' + esc(ln) + '</text>';
+    });
+    if (inter) {
+      var cx = x + n.w, cy = n.y + top;
+      s += '<circle cx="' + cx + '" cy="' + cy + '" r="9" style="fill:' + P.bg + ';stroke:' + col + '" stroke-width="1.5"/>' +
+        '<text x="' + cx + '" y="' + cy + '" text-anchor="middle" dominant-baseline="central" font-size="13" font-weight="700" style="fill:' + col + '">' + (n.shown.length ? '−' : '+') + '</text>';
+    }
+    return s + '</g>';
+  }
+  function drawSVG(tree, P, o) {
+    var Ly = layout(tree, o.collapsed || new Set());
+    var top = o.header ? 60 : 0, bottom = o.footer ? 32 : 0;
+    var W = Math.max(Ly.w, o.header ? 560 : 0), H = Ly.h + top + bottom, paths = '', nodes = '';
+    (function walk(n) {
+      n.shown.forEach(function (k) {
+        var x1 = n.x + n.w, y1 = n.y + top, x2 = k.x, y2 = k.y + top, mx = (x1 + x2) / 2;
+        paths += '<path d="M' + x1 + ' ' + y1 + 'C' + mx + ' ' + y1 + ' ' + mx + ' ' + y2 + ' ' + x2 + ' ' + y2 + '" fill="none" style="stroke:' + P.b[k.br % 6] + '" stroke-width="' + (k.d === 1 ? 2.5 : 1.6) + '" stroke-linecap="round" opacity="' + (k.d === 1 ? 1 : 0.8) + '"/>';
+        walk(k);
+      });
+      nodes += nodeSVG(n, P, top, o);
+    })(Ly.root);
+    var extra = '';
+    if (o.bg) extra += '<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="' + P.bg + '"/>';
+    if (o.header) {
+      extra += '<text x="28" y="30" font-size="21" font-weight="700" style="fill:' + P.ink + '"' + (/[֐-ࣿ]/.test(o.header.title) ? ' direction="rtl" text-anchor="start"' : '') + '>' + esc(o.header.title) + '</text>';
+      if (o.header.sub) extra += '<text x="28" y="50" font-size="12" style="fill:' + P.muted + '">' + esc(o.header.sub) + '</text>';
+    }
+    if (o.footer) extra += '<text x="28" y="' + (H - 12) + '" font-size="11" style="fill:' + P.muted + '">Made with ElDeebMindMaps</text>';
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" font-family="' + FONT + '">' + extra + paths + nodes + '</svg>';
+    return { svg: svg, W: W, H: H };
+  }
+
+  /* ---------- state ---------- */
+  var EXAMPLE = { t: 'Photosynthesis', c: [
+    { t: 'Where it happens', c: [{ t: 'Chloroplasts', c: [{ t: 'Thylakoid membranes: light reactions' }, { t: 'Stroma: Calvin cycle' }] }] },
+    { t: 'Light reactions', c: [{ t: 'Inputs: light and water' }, { t: 'Outputs: oxygen, ATP, NADPH' }, { t: 'Photosystem II then photosystem I' }] },
+    { t: 'Calvin cycle', c: [{ t: 'RuBisCO fixes CO2' }, { t: 'Uses ATP and NADPH' }, { t: 'Makes G3P, then glucose' }] },
+    { t: 'Limiting factors', c: [{ t: 'Light intensity' }, { t: 'CO2 concentration' }, { t: 'Temperature' }] },
+    { t: 'Overall equation', c: [{ t: '6CO2 + 6H2O → C6H12O6 + 6O2' }] }
+  ] };
+  var S = { file: null, base: '', pages: [], jobs: [], sel: 'example', collapsed: new Set(), zoom: 1, dim: { W: 1, H: 1 }, running: false, halt: false, ctl: null, drag: null, moved: false };
+  var SAMPLE = null, DL = null;
+  var ready = (async function () {
+    try {
+      DL = { save: function (o) { return new Promise(function (res) {
+        var blob = o.data instanceof Blob ? o.data : new Blob([o.data]), url = URL.createObjectURL(blob), a = document.createElement('a');
+        a.href = url; a.download = o.filename; document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 4000); res({ status: 'saved' });
+      }); } };
+    } catch (e) { SAMPLE = null; DL = null; }
+    if (!DL) { $('dlPdf').hidden = true; $('dlPng').hidden = true; $('dlAll').dataset.off = '1'; $('dlAll').hidden = true; dlMsg('Downloads are not available in this view. You can still read, zoom and fold every map here. Open the page inside Claude to save PDF or PNG files.'); }
+    renderStage(true);
+  })();
+  function showBanner(t) { var b = $('banner'); b.textContent = t; b.hidden = false; }
+
+  /* ---------- PDF reading ---------- */
+  function setErr(t) { var e = $('upErr'); e.textContent = t || ''; e.hidden = !t; }
+  function fmtSize(b) { return b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB'; }
+  async function loadPDF(file) {
+    setErr('');
+    if (!file || (!/\.pdf$/i.test(file.name) && file.type !== 'application/pdf')) { setErr('Choose a PDF file to get started.'); return; }
+    if (!window.pdfjsLib) { setErr('The PDF reader could not load. Check your connection and reload the page.'); return; }
+    if (S.running) { S.halt = true; if (S.ctl) S.ctl.abort(); }
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    $('drop').hidden = true; $('loaded').hidden = true; $('secOpts').hidden = true;
+    $('reading').hidden = false; $('rdName').textContent = file.name; $('rdText').textContent = 'Opening file'; $('rdBar').style.width = '0%';
+    try {
+      var buf = await file.arrayBuffer();
+      var pdf = await pdfjsLib.getDocument({ data: buf }).promise, n = pdf.numPages, pages = [], plines = [];
+      for (var i = 1; i <= n; i++) {
+        var pg = await pdf.getPage(i), tc = await pg.getTextContent(), t = '';
+        var lines = [], cur = null;
+        function pushLine() { if (cur) { var tt = cur.t.replace(/\s+/g, ' ').trim(); if (tt) lines.push({ t: tt, sz: Math.round(cur.sz * 2) / 2 }); cur = null; } }
+        tc.items.forEach(function (it) {
+          var sz = Math.abs(it.transform[3]) || it.height || 0, y = it.transform[5];
+          if (cur && Math.abs(y - cur.y) > Math.max(2, cur.sz * 0.5)) pushLine();
+          if (!cur) cur = { t: '', y: y, sz: sz, mc: 0 };
+          if (it.str.trim() && it.str.length > cur.mc) { cur.mc = it.str.length; cur.sz = sz; }
+          cur.t += it.str;
+          if (it.hasEOL) pushLine();
+        });
+        pushLine();
+        plines.push(lines);
+        t = lines.map(function (l) { return l.t; }).join('\n');
+        pages.push(t.trim());
+        if (pg.cleanup) pg.cleanup();
+        if (i % 3 === 0 || i === n) { $('rdText').textContent = 'Reading page ' + i + ' of ' + n; $('rdBar').style.width = Math.round(i / n * 100) + '%'; }
+        if (i % 12 === 0) await new Promise(function (resolve) { setTimeout(resolve, 0); });
+      }
+      if (pdf.destroy) pdf.destroy();
+      var chars = pages.reduce(function (a, p) { return a + p.length; }, 0);
+      if (chars < 100) throw { noText: true };
+      S.file = file; S.base = file.name.replace(/\.pdf$/i, ''); S.pages = pages; S.lines = plines; S.cache = {}; S.jobs = []; S.sel = 'example';
+      $('fiName').textContent = file.name;
+      $('fiMeta').textContent = n + ' pages · ' + fmtSize(file.size);
+      $('reading').hidden = true; $('loaded').hidden = false; $('secOpts').hidden = false; $('secMaps').hidden = true;
+      $('pFrom').value = 1; $('pTo').value = n; $('pFrom').max = n; $('pTo').max = n;
+      updateEstimates(); renderStage(true); renderAll();
+    } catch (e) {
+      $('reading').hidden = true; $('drop').hidden = false;
+      if (e && e.noText) setErr('This PDF has no selectable text, so it is probably a scan. Use a PDF where you can select and copy the words.');
+      else if (e && e.name === 'PasswordException') setErr('This PDF is password protected. Remove the password and upload it again.');
+      else setErr('That file could not be read as a PDF. Try another file.');
+    }
+  }
+  function pickFile(f) { if (f) loadPDF(f); }
+  $('file').addEventListener('change', function (e) { var f = e.target.files[0]; e.target.value = ''; pickFile(f); });
+  $('file2').addEventListener('change', function (e) { var f = e.target.files[0]; e.target.value = ''; pickFile(f); });
+  var drop = $('drop');
+  ['dragenter', 'dragover'].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add('over'); }); });
+  ['dragleave', 'drop'].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove('over'); }); });
+  drop.addEventListener('drop', function (e) { var f = e.dataTransfer && e.dataTransfer.files[0]; if (f) pickFile(f); });
+
+  /* ---------- instant maps (no Claude): headings and key points ---------- */
+  var KW = /^(chapter|unit|lesson|section|part|module|topic|week|lecture)\b|^(الفصل|الباب|الوحدة|الدرس|المحور|الجزء|الموضوع)/i;
+  function shorten(s, n) {
+    s = s.replace(/\s+/g, ' ').trim();
+    if (s.length <= n) return s;
+    var c = s.slice(0, n), i = c.lastIndexOf(' ');
+    if (i > n * 0.6) c = c.slice(0, i);
+    return c.replace(/[,;:\s]+$/, '') + '…';
+  }
+  function extractPoints(lines) {
+    var items = [], cur = '', isB = false;
+    function flush() { if (cur.trim()) items.push({ t: cur.trim(), b: isB }); cur = ''; isB = false; }
+    lines.forEach(function (t) {
+      var m = t.match(/^\s*([•●▪■◦○·*\-–—]|\(?(?:\d{1,2}|[a-zA-Z])[.)])\s+(.*)$/);
+      if (m) { flush(); cur = m[2]; isB = true; }
+      else cur += (cur ? ' ' : '') + t;
+    });
+    flush();
+    var pts = [];
+    items.forEach(function (it) {
+      var s = it.t;
+      if (!it.b) { var first = s.split(/(?<=[.!?؟])\s+/)[0]; s = first || s; }
+      s = shorten(s, 100);
+      if (s.length >= 4 && /[A-Za-z؀-ۿ]/.test(s)) pts.push(s);
+    });
+    var unique = [], seenPoints = {};
+    pts.forEach(function (point) { var key = point.toLowerCase().replace(/[^\w\u0600-\u06ff]+/g, ' ').trim(); if (!seenPoints[key]) { seenPoints[key] = true; unique.push(point); } });
+    return unique.slice(0, 8);
+  }
+  function parseDoc(from, to) {
+    var key = from + '-' + to; if (S.cache[key]) return S.cache[key];
+    var all = [], p;
+    for (p = from; p <= to; p++) S.lines[p - 1].forEach(function (l) { all.push({ t: l.t, sz: l.sz, p: p }); });
+    var np = to - from + 1, cnt = {};
+    all.forEach(function (l) { var k = l.t.replace(/\d+/g, '#'); (cnt[k] = cnt[k] || new Set()).add(l.p); });
+    all = all.filter(function (l) {
+      var k = l.t.replace(/\d+/g, '#');
+      if (/^\s*(page\s*|صفحة\s*)?\d{1,4}\s*(of\s*\d+)?\s*$/i.test(l.t)) return false;
+      if (/\.{4,}|…{3,}/.test(l.t)) return false;
+      if (np >= 4 && l.t.length < 80 && cnt[k].size > Math.max(3, np * 0.35)) return false;
+      return true;
+    });
+    var bySz = {}, body = 0, best = -1;
+    all.forEach(function (l) { bySz[l.sz] = (bySz[l.sz] || 0) + l.t.length; });
+    Object.keys(bySz).forEach(function (s) { if (bySz[s] > best) { best = bySz[s]; body = parseFloat(s); } });
+    if (!body) body = 12;
+    // classify heading candidates
+    var items = all.map(function (l) {
+      var t = l.t, rank = 0, tl = t.length;
+      var letters = /[A-Za-z؀-ۿ]/.test(t), endP = /[.!?؟]$/.test(t);
+      if (tl >= 2 && tl <= 110 && letters) {
+        var big = l.sz >= body * 1.15 && !(tl > 90 && endP) && !/[,;]$/.test(t);
+        var kw = KW.test(t) && tl <= 80;
+        var dm = t.match(/^(\d+(?:\.\d+)+)[.)]?\s+\S/), dec = dm && tl <= 90 && !endP;
+        var lead = /^\d+[.)]\s+\S/.test(t) && l.sz > body * 1.05 && !endP;
+        if (big) rank = l.sz;
+        else if (kw) rank = body * 1.14;
+        else if (dec) rank = body * (1.09 - 0.02 * dm[1].split('.').length);
+        else if (lead) rank = body * 1.1;
+      }
+      return { t: t, p: l.p, rank: rank ? Math.round(rank * 4) / 4 : 0 };
+    });
+    // merge wrapped heading lines
+    var merged = [];
+    items.forEach(function (it) {
+      var prev = merged[merged.length - 1];
+      if (it.rank && prev && prev.rank === it.rank && prev.p === it.p && !/^\d|^(ال)/.test(it.t) && !KW.test(it.t) && prev.t.length < 90) prev.t += ' ' + it.t;
+      else merged.push({ t: it.t, p: it.p, rank: it.rank });
+    });
+    var ranks = {};
+    merged.forEach(function (m) { if (m.rank) ranks[m.rank] = (ranks[m.rank] || 0) + 1; });
+    var sorted = Object.keys(ranks).map(parseFloat).sort(function (a, b) { return b - a; });
+    function levelOf(r) { return Math.min(3, sorted.indexOf(r) + 1); }
+    var lc = {}; merged.forEach(function (m) { if (m.rank) { m.level = levelOf(m.rank); lc[m.level] = (lc[m.level] || 0) + 1; } });
+    var shift = 0;
+    while ((lc[1 + shift] || 0) < 2 && shift < 2 && (lc[2 + shift] || 0) > 0) shift++;
+    var root = { t: '', level: 0, kids: [], body: [], pts: [], len: 0, pFrom: from, pTo: from }, stack = [root];
+    merged.forEach(function (m) {
+      var lvl = m.rank ? m.level - shift : 0;
+      if (m.rank && lvl >= 1) {
+        while (stack[stack.length - 1].level >= lvl) stack.pop();
+        var nd = { t: shorten(m.t, 80), level: lvl, kids: [], body: [], pts: [], len: 0, pFrom: m.p, pTo: m.p };
+        stack[stack.length - 1].kids.push(nd); stack.push(nd);
+      } else {
+        if (m.rank) return; /* title text above the chapter level is dropped */
+        var top = stack[stack.length - 1]; top.body.push(m.t); top.len += m.t.length;
+        stack.forEach(function (s) { s.pTo = m.p; });
+      }
+    });
+    (function fin(n) {
+      n.pts = extractPoints(n.body);
+      n.sub = n.len; n.kids.forEach(function (k) { fin(k); n.sub += k.sub; });
+    })(root);
+    var chapters = root.kids.slice();
+    if (root.sub > 0 && root.len > 400) chapters.unshift({ t: 'Beginning', level: 1, kids: [], body: root.body, pts: root.pts, len: root.len, sub: root.len, pFrom: from, pTo: from });
+    if (chapters.length < 2 && !(chapters.length === 1 && chapters[0].kids.length >= 2)) {
+      chapters = []; var g = [], gl = 0;
+      all.forEach(function (l) {
+        g.push(l); gl += l.t.length;
+        if (gl >= 3000) { chapters.push(fallbackCh(g)); g = []; gl = 0; }
+      });
+      if (g.length) chapters.push(fallbackCh(g));
+    }
+    S.cache[key] = chapters; return chapters;
+  }
+  function fallbackCh(g) {
+    var a = g[0].p, b = g[g.length - 1].p, txt = g.map(function (l) { return l.t; }), len = txt.join('').length;
+    return { t: a === b ? 'Page ' + a : 'Pages ' + a + '–' + b, level: 1, kids: [], body: txt, pts: extractPoints(txt), len: len, sub: len, pFrom: a, pTo: b };
+  }
+  function toBranch(n) {
+    var c = n.pts.slice(0, n.kids.length ? 2 : 8).map(function (p) { return { t: p }; });
+    n.kids.forEach(function (k) { c.push(toBranch(k)); });
+    return { t: n.t, c: c };
+  }
+  function buildLocal(from, to, key) {
+    var chapters = parseDoc(from, to), T = { big: 40000, bal: 15000, det: 5000 }[key], groups = [], g = [], len = 0, out = [];
+    chapters.forEach(function (ch) { g.push(ch); len += ch.sub; if (len >= T || g.length >= 8) { groups.push(g); g = []; len = 0; } });
+    if (g.length) { if (groups.length && len < T * 0.25 && groups[groups.length - 1].length + g.length <= 10) groups[groups.length - 1] = groups[groups.length - 1].concat(g); else groups.push(g); }
+    groups.forEach(function (grp) {
+      var a = Math.min.apply(null, grp.map(function (c) { return c.pFrom; })), b = Math.max.apply(null, grp.map(function (c) { return c.pTo; }));
+      var title, branches;
+      if (grp.length === 1) { title = grp[0].t; branches = toBranch(grp[0]).c; }
+      else { title = shorten(grp[0].t + ' – ' + grp[grp.length - 1].t, 70); branches = grp.map(toBranch); }
+      branches = branches.filter(function (x) { return x.t; });
+      for (var i = 0; i < branches.length; i += 10) {
+        var part = branches.slice(i, i + 10), tt = branches.length > 10 ? title + ' (part ' + (i / 10 + 1) + ')' : title;
+        try { out.push({ title: tt, tree: normalize({ title: tt, branches: part }), from: a, to: b }); } catch (e) { /* empty section */ }
+      }
+    });
+    return out;
+  }
+
+  /* ---------- chunking ---------- */
+  var TARGET = { big: 36000, bal: 18000, det: 9000 };
+  function range() {
+    var n = S.pages.length, a = parseInt($('pFrom').value, 10) || 1, b = parseInt($('pTo').value, 10) || n;
+    a = Math.min(Math.max(1, a), n); b = Math.min(Math.max(1, b), n);
+    if (b < a) { var t = a; a = b; b = t; }
+    return [a, b];
+  }
+  function chunkPages(from, to, target) {
+    var out = [], cur = null;
+    for (var p = from; p <= to; p++) {
+      var t = S.pages[p - 1];
+      if (!cur) cur = { from: p, to: p, text: '', len: 0 };
+      cur.text += '\n[Page ' + p + ']\n' + t; cur.len += t.length; cur.to = p;
+      if (cur.len >= target) { out.push(cur); cur = null; }
+    }
+    if (cur) {
+      if (out.length && cur.len < target * 0.25) { var l = out[out.length - 1]; l.text += cur.text; l.len += cur.len; l.to = cur.to; }
+      else out.push(cur);
+    }
+    return out.filter(function (c) { return c.len > 30; });
+  }
+  function updateEstimates() {
+    if (!S.pages.length) return;
+    var r = range(), local = method() === 'local';
+    ['big', 'bal', 'det'].forEach(function (k) {
+      var n = local ? buildLocal(r[0], r[1], k).length : chunkPages(r[0], r[1], TARGET[k]).length;
+      $('est-' + k).textContent = n + (n === 1 ? ' map' : ' maps') + ' for pages ' + r[0] + ' to ' + r[1];
+    });
+  }
+  $('pFrom').addEventListener('input', updateEstimates);
+  $('pTo').addEventListener('input', updateEstimates);
+  document.querySelectorAll('input[name="detail"], input[name="method"]').forEach(function (r) { r.addEventListener('change', updateEstimates); });
+  function method() { var m = document.querySelector('input[name="method"]:checked'); return m ? m.value : 'local'; }
+
+  /* ---------- generating maps ---------- */
+  var FATAL = ['not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed', 'session_expired', 'transform_error', 'queue_overflow'];
+  var ERR = { invalid_json: 'The answer could not be read.', refused: 'Claude declined this section.', empty_completion: 'No answer came back.', upstream_error: 'A connection problem stopped this map.', prompt_too_large: 'This section is too long.', invalid_request: 'This section could not be sent.' };
+  function promptFor(job) {
+    return 'You are a study assistant. Turn the study material below into one mind map that helps a student revise it quickly.\n\n' +
+      'Reply with only JSON in exactly this shape:\n{"title": "short name of this section", "branches": [{"t": "label", "c": [{"t": "label", "c": [{"t": "label"}]}]}]}\n\n' +
+      'Rules:\n- Write every label in the same language as the material.\n' +
+      '- Use 4 to 8 main branches, in the order the material teaches them. Each main branch has 2 to 6 children. Go at most 3 levels deep (branch, child, grandchild).\n' +
+      '- Keep labels short, at most 10 words. Keep the exact terms, definitions, formulas, dates, names, steps and examples a student must remember. Drop filler, repeated text, page headers and footers.\n' +
+      '- "title" names the chapter or topic in at most 8 words.\n- Use only the material. Do not add facts of your own.\n\n' +
+      'Material (pages ' + job.from + ' to ' + job.to + '):\n' + job.text;
+  }
+  function clean(n, d) {
+    var t = String(n && (n.t != null ? n.t : n.label) || '').trim().slice(0, 140), kids = Array.isArray(n && n.c) ? n.c : [];
+    return { t: t || '…', c: d >= 3 ? [] : kids.slice(0, 14).map(function (k) { return clean(k, d + 1); }) };
+  }
+  function normalize(data) {
+    if (!data || !Array.isArray(data.branches) || !data.branches.length) throw { code: 'invalid_json' };
+    return { t: String(data.title || 'Section').trim().slice(0, 100) || 'Section', c: data.branches.slice(0, 12).map(function (b) { return clean(b, 1); }) };
+  }
+  function runMsg(t, err) { var m = $('runMsg'); m.textContent = t || ''; m.hidden = !t; m.className = 'msg' + (err ? ' err' : ''); }
+  async function runJob(job) {
+    job.status = 'working'; job.err = ''; renderList();
+    try {
+      var data = await SAMPLE.json(promptFor(job), { signal: S.ctl.signal, modelTier: 'default' });
+      job.tree = normalize(data); job.title = job.tree.t; job.status = 'done';
+      if (S.sel === 'example') select(job.id);
+    } catch (e) {
+      var code = e && e.code;
+      if (code === 'cancelled') job.status = 'queued';
+      else if (code === 'rate_limited') { job.status = 'queued'; S.halt = true; runMsg('Claude is busy or your usage limit was reached. Your finished maps are kept. Press Resume to continue later.', true); }
+      else if (FATAL.indexOf(code) >= 0) { job.status = 'queued'; S.halt = true; runMsg('ElDeebMindMaps needs permission to use Claude. Reload the page and allow it when asked.', true); }
+      else { job.status = 'error'; job.err = ERR[code] || ERR.upstream_error; }
+    }
+    renderAll();
+  }
+  async function runPool(list) {
+    if (S.running || !list.length) return;
+    await ready;
+    if (!SAMPLE) return;
+    S.running = true; S.halt = false; S.ctl = new AbortController(); runMsg(''); renderAll();
+    var q = list.slice();
+    var worker = async function () { while (!S.halt && q.length) { await runJob(q.shift()); } };
+    await Promise.all([worker(), worker()]);
+    S.running = false; renderAll();
+    if (!S.halt && S.jobs.every(function (j) { return j.status === 'done'; })) runMsg('All maps are ready.');
+  }
+  $('start').addEventListener('click', function () {
+    if (!S.pages.length || S.running) return;
+    var r = range(), key = document.querySelector('input[name="detail"]:checked').value;
+    if (method() === 'local') {
+      var maps = buildLocal(r[0], r[1], key);
+      $('secMaps').hidden = false; S.running = false;
+      if (!maps.length) { S.jobs = []; renderAll(); $('secMaps').hidden = false; runMsg('No headings or text were found in those pages. Try a wider page range.', true); return; }
+      S.jobs = maps.map(function (m, i) { return { id: 'j' + i, from: m.from, to: m.to, text: '', status: 'done', title: m.title, tree: m.tree, err: '' }; });
+      runMsg(maps.length + (maps.length === 1 ? ' map is ready.' : ' maps are ready.'));
+      renderAll(); select(S.jobs[0].id);
+      return;
+    }
+    var chunks = chunkPages(r[0], r[1], TARGET[key]);
+    if (!chunks.length) { runMsg('No text was found in those pages.', true); $('secMaps').hidden = false; return; }
+    S.jobs = chunks.map(function (c, i) { return { id: 'j' + i, from: c.from, to: c.to, text: c.text, status: 'queued', title: '', tree: null, err: '' }; });
+    S.sel = 'example'; $('secMaps').hidden = false; runMsg('');
+    renderAll(); renderStage(true);
+    runPool(S.jobs.slice());
+  });
+  $('stop').addEventListener('click', function () { S.halt = true; if (S.ctl) S.ctl.abort(); runMsg('Stopped. Finished maps are kept. Press Resume to continue.'); });
+  $('resume').addEventListener('click', function () { runPool(S.jobs.filter(function (j) { return j.status === 'queued'; })); });
+
+  /* ---------- list ---------- */
+  function doneJobs() { return S.jobs.filter(function (j) { return j.status === 'done'; }); }
+  function pagesLabel(j) { return j.from === j.to ? 'p. ' + j.from : 'pp. ' + j.from + '–' + j.to; }
+  function buildOverview() {
+    var d = doneJobs();
+    return { t: S.base || 'Overview', c: d.map(function (j) { return { t: j.title, c: j.tree.c.slice(0, 6).map(function (b) { return { t: b.t }; }) }; }) };
+  }
+  function renderList() {
+    var ul = $('list'); ul.textContent = '';
+    var d = doneJobs();
+    function mk(cls, id, ix, title, st, current, clickable) {
+      var li = document.createElement('li'), b = document.createElement(clickable ? 'button' : 'div');
+      b.className = 'row ' + cls; if (clickable) { b.type = 'button'; b.dataset.id = id; if (current) b.setAttribute('aria-current', 'true'); }
+      var dot = document.createElement('span'); dot.className = 'dot';
+      var i = document.createElement('span'); i.className = 'ix'; i.textContent = ix;
+      var t = document.createElement('span'); t.className = 'tt'; t.textContent = title;
+      var s = document.createElement('span'); s.className = 'st'; s.textContent = st;
+      b.append(dot, i, t, s); li.append(b); ul.append(li); return b;
+    }
+    if (d.length >= 2) mk('done', 'overview', '•', 'Overview of all sections', '', S.sel === 'overview', true);
+    S.jobs.forEach(function (j, k) {
+      var ix = String(k + 1);
+      if (j.status === 'done') mk('done', j.id, ix, j.title, pagesLabel(j), S.sel === j.id, true);
+      else if (j.status === 'working') mk('work', j.id, ix, pagesLabel(j), 'Drawing', false, false);
+      else if (j.status === 'error') {
+        var b = mk('fail', j.id, ix, pagesLabel(j), j.err, false, false);
+        var rb = document.createElement('button'); rb.type = 'button'; rb.className = 'btn small'; rb.textContent = 'Retry'; rb.dataset.retry = j.id; b.append(rb);
+      } else mk('wait', j.id, ix, pagesLabel(j), 'Waiting', false, false);
+    });
+  }
+  $('list').addEventListener('click', function (e) {
+    var rt = e.target.closest('[data-retry]');
+    if (rt) { var j = S.jobs.find(function (x) { return x.id === rt.dataset.retry; }); if (j) { j.status = 'queued'; runPool([j]); } return; }
+    var r = e.target.closest('[data-id]'); if (r) select(r.dataset.id);
+  });
+  function renderAll() {
+    renderList();
+    var n = S.jobs.length, d = doneJobs().length;
+    $('secMaps').hidden = !n;
+    $('count').textContent = d + ' of ' + n + ' done';
+    $('progBar').hidden = !n; $('prog').style.width = (n ? Math.round(d / n * 100) : 0) + '%';
+    $('runTools').hidden = !n;
+    $('stop').hidden = !S.running;
+    var pending = S.jobs.some(function (j) { return j.status === 'queued'; });
+    $('resume').hidden = S.running || !pending;
+    $('start').disabled = S.running;
+    $('start').textContent = S.jobs.length && !S.running ? 'Start over with these settings' : 'Make mind maps';
+    $('dlAll').hidden = !(d >= 1) || !!$('dlAll').dataset.off;
+  }
+
+  /* ---------- stage ---------- */
+  function getEntry() {
+    if (S.sel === 'overview') return { tree: buildOverview(), title: S.base || 'Overview', sub: 'Overview of all sections · ' + S.base, badge: 'Overview' };
+    var j = S.jobs.find(function (x) { return x.id === S.sel && x.status === 'done'; });
+    if (j) return { tree: j.tree, title: j.title, sub: pagesLabel(j).replace('pp.', 'Pages').replace('p.', 'Page') + ' · ' + S.base, badge: pagesLabel(j) };
+    return { tree: EXAMPLE, title: 'Photosynthesis', sub: 'Example', badge: 'Example' };
+  }
+  function clone(t) { return JSON.parse(JSON.stringify(t)); }
+  function renderStage(fit) {
+    var en = getEntry();
+    $('stTitle').textContent = en.title; $('stBadge').textContent = en.badge;
+    var r = drawSVG(clone(en.tree), PS, { collapsed: S.collapsed, interactive: true });
+    $('stage').innerHTML = r.svg; S.dim = { W: r.W, H: r.H };
+    if (fit) fitZoom(); else applyZoom();
+    var anyFolded = S.collapsed.size > 0; $('fold').textContent = anyFolded ? 'Unfold all' : 'Fold all';
+  }
+  function applyZoom() {
+    var svg = $('stage').querySelector('svg'); if (!svg) return;
+    svg.setAttribute('width', Math.round(S.dim.W * S.zoom)); svg.setAttribute('height', Math.round(S.dim.H * S.zoom));
+  }
+  function fitZoom() {
+    var w = $('stage').clientWidth - 8;
+    S.zoom = Math.min(1.1, Math.max(0.3, w / S.dim.W)); applyZoom();
+    $('stage').scrollLeft = 0; $('stage').scrollTop = 0;
+  }
+  function select(id) { S.sel = id; S.collapsed = new Set(); renderStage(true); renderList(); }
+  $('zIn').addEventListener('click', function () { S.zoom = Math.min(2.5, S.zoom * 1.2); applyZoom(); });
+  $('zOut').addEventListener('click', function () { S.zoom = Math.max(0.2, S.zoom / 1.2); applyZoom(); });
+  $('zFit').addEventListener('click', fitZoom);
+  $('fold').addEventListener('click', function () {
+    if (S.collapsed.size) S.collapsed = new Set();
+    else getEntry().tree.c.forEach(function (k, i) { if (k.c && k.c.length) S.collapsed.add('0.' + i); });
+    renderStage(false);
+  });
+  function toggle(g) {
+    var id = g.dataset.id; if (S.collapsed.has(id)) S.collapsed.delete(id); else S.collapsed.add(id);
+    renderStage(false);
+  }
+  var stage = $('stage');
+  stage.addEventListener('click', function (e) {
+    if (S.moved) return;
+    var g = e.target.closest('.tog'); if (g) toggle(g);
+  });
+  stage.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    var g = e.target.closest && e.target.closest('.tog'); if (g) { e.preventDefault(); toggle(g); }
+  });
+  stage.addEventListener('pointerdown', function (e) {
+    if (e.button !== 0) return;
+    S.drag = { x: e.clientX, y: e.clientY, sl: stage.scrollLeft, st: stage.scrollTop }; S.moved = false;
+  });
+  window.addEventListener('pointermove', function (e) {
+    if (!S.drag) return;
+    var dx = e.clientX - S.drag.x, dy = e.clientY - S.drag.y;
+    if (Math.abs(dx) + Math.abs(dy) > 5) { S.moved = true; stage.classList.add('grabbing'); }
+    if (S.moved) { stage.scrollLeft = S.drag.sl - dx; stage.scrollTop = S.drag.st - dy; }
+  });
+  window.addEventListener('pointerup', function () { S.drag = null; stage.classList.remove('grabbing'); setTimeout(function () { S.moved = false; }, 0); });
+  var rz; window.addEventListener('resize', function () { clearTimeout(rz); rz = setTimeout(function () { if (!S.moved) applyZoom(); }, 150); });
+
+  /* ---------- downloads ---------- */
+  function dlMsg(t, err) { var m = $('dlMsg'); m.textContent = t || ''; m.hidden = !t; m.className = 'msg' + (err ? ' err' : ''); }
+  function slug(s) { return String(s).replace(/[\\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'mind map'; }
+  async function rasterize(en) {
+    var o = { collapsed: new Set(), header: { title: en.title, sub: en.sub }, footer: true, bg: true };
+    var r = drawSVG(clone(en.tree), PL, o), W = r.W, H = r.H;
+    var sc = Math.min(2, 12000 / Math.max(W, H), Math.sqrt(64e6 / (W * H)));
+    var img = new Image();
+    await new Promise(function (res, rej) { img.onload = res; img.onerror = function () { rej(new Error('img')); }; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(r.svg); });
+    var c = document.createElement('canvas'); c.width = Math.round(W * sc); c.height = Math.round(H * sc);
+    var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+    return { canvas: c, W: W, H: H };
+  }
+  async function buildPDF(entries) {
+    if (!window.jspdf) throw new Error('nopdf');
+    var jsPDF = window.jspdf.jsPDF, doc = null;
+    for (var i = 0; i < entries.length; i++) {
+      var r = await rasterize(entries[i]), o = r.W >= r.H ? 'l' : 'p';
+      if (!doc) doc = new jsPDF({ unit: 'px', format: [r.W, r.H], orientation: o, compress: true, hotfixes: ['px_scaling'] });
+      else doc.addPage([r.W, r.H], o);
+      doc.addImage(r.canvas.toDataURL('image/png'), 'PNG', 0, 0, r.W, r.H, undefined, 'FAST');
+    }
+    return doc.output('blob');
+  }
+  function busy(on) { ['dlPdf', 'dlPng', 'dlAll'].forEach(function (id) { $(id).disabled = on; }); }
+  async function doDownload(kind) {
+    if (!DL) return;
+    busy(true); dlMsg('Preparing your file');
+    try {
+      var blob, name;
+      if (kind === 'pdf') { var en = getEntry(); blob = await buildPDF([en]); name = slug(en.title) + '.pdf'; }
+      else if (kind === 'png') { var e2 = getEntry(), r = await rasterize(e2); blob = await new Promise(function (res) { r.canvas.toBlob(res, 'image/png'); }); name = slug(e2.title) + '.png'; }
+      else {
+        var list = []; if (doneJobs().length >= 2) list.push({ tree: buildOverview(), title: S.base || 'Overview', sub: 'Overview of all sections · ' + S.base });
+        doneJobs().forEach(function (j) { list.push({ tree: j.tree, title: j.title, sub: pagesLabel(j).replace('pp.', 'Pages').replace('p.', 'Page') + ' · ' + S.base }); });
+        blob = await buildPDF(list); name = slug(S.base + ' mind maps') + '.pdf';
+      }
+      await DL.save({ filename: name, data: blob });
+      dlMsg('Saved ' + name);
+    } catch (e) {
+      var c = e && e.code;
+      if (c === 'declined') dlMsg('');
+      else if (c === 'host_unavailable') dlMsg('This app cannot save files. Open the page in a browser or on a computer to download.', true);
+      else dlMsg('The file could not be created. Try again, or try the PNG option.', true);
+    }
+    busy(false);
+  }
+  $('dlPdf').addEventListener('click', function () { doDownload('pdf'); });
+  $('dlPng').addEventListener('click', function () { doDownload('png'); });
+  $('dlAll').addEventListener('click', function () { doDownload('all'); });
+
+  // Lightweight local tutor: turns dense sentences into a short, structured reading guide.
+  // It makes no network or AI-service calls, so it is free to use but cannot answer beyond the supplied text.
+  $('explainBtn').addEventListener('click', function () {
+    var raw = $('explainInput').value.trim(), out = $('explainResult');
+    if (!raw) { out.textContent = 'Paste or type a sentence first, then try again.'; out.hidden = false; return; }
+    var sentence = raw.replace(/\s+/g, ' '), pieces = sentence.split(/(?<=[.!?])\s+/).filter(Boolean);
+    var words = sentence.match(/[\p{L}\p{N}]+/gu) || [], longWords = words.filter(function (w) { return w.length >= 9; });
+    var connectors = sentence.match(/\b(because|therefore|however|although|which|that|causes|results in|leads to|means|defined as)\b/gi) || [];
+    var bullets = pieces.slice(0, 4).map(function (p) { return '• ' + p; });
+    var explanation = 'In simpler steps:\n' + bullets.join('\n');
+    if (connectors.length) explanation += '\n\nLook for the relationship words (' + connectors.slice(0, 3).join(', ') + '): they show how the ideas connect.';
+    if (longWords.length) explanation += '\n\nKey terms to check: ' + Array.from(new Set(longWords)).slice(0, 5).join(', ') + '.';
+    explanation += '\n\nTry saying the main idea in your own words. If one term is still confusing, replace it with its definition and read the sentence again.';
+    out.textContent = explanation; out.style.whiteSpace = 'pre-line'; out.hidden = false;
+  });
+
+  renderStage(true);
+  renderAll();
+})();
+</script>
+</body>
+</html>
